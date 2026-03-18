@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   Modal,
   Platform,
+  KeyboardAvoidingView,
 } from "react-native";
 import {
   signInWithEmailAndPassword,
@@ -40,7 +41,6 @@ export default function LoginScreen() {
     redirectUri,
   });
 
-  // Native only: handle the auth session response
   useEffect(() => {
     if (Platform.OS === "web") return;
 
@@ -48,7 +48,6 @@ export default function LoginScreen() {
       if (response?.type !== "success") return;
 
       setLoading(true);
-
       try {
         const idToken =
           response.authentication?.idToken ??
@@ -84,7 +83,6 @@ export default function LoginScreen() {
     }
 
     setLoading(true);
-
     try {
       await signInWithEmailAndPassword(auth, email, password);
       router.replace("/home");
@@ -98,9 +96,7 @@ export default function LoginScreen() {
   const handleGoogleLogin = async () => {
     try {
       setLoading(true);
-
       if (Platform.OS === "web") {
-        // Use Firebase's built-in popup on web — avoids COOP errors
         const provider = new GoogleAuthProvider();
         await signInWithPopup(auth, provider);
         router.replace("/home");
@@ -115,135 +111,203 @@ export default function LoginScreen() {
   };
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView 
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={styles.container}
+    >
       <Modal transparent visible={loading} animationType="fade">
         <View style={styles.loadingOverlay}>
           <View style={styles.loadingBox}>
-            <ActivityIndicator size="large" color="#22c55e" />
-            <Text style={styles.loadingText}>Logging in...</Text>
+            <ActivityIndicator size="small" color="#fff" />
+            <Text style={styles.loadingText}>Authenticating...</Text>
           </View>
         </View>
       </Modal>
 
-      <Text style={styles.title}>Login</Text>
-      <Text style={styles.subtitle}>Sign in to continue</Text>
+      <View style={styles.inner}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Welcome Back</Text>
+          <Text style={styles.subtitle}>Sign in to your account</Text>
+        </View>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Email"
-        placeholderTextColor="#94a3b8"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        value={email}
-        onChangeText={setEmail}
-      />
+        <View style={styles.form}>
+          <Text style={styles.label}>EMAIL ADDRESS</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="name@domain.com"
+            placeholderTextColor="#333"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={email}
+            onChangeText={setEmail}
+          />
 
-      <TextInput
-        style={styles.input}
-        placeholder="Password"
-        placeholderTextColor="#94a3b8"
-        secureTextEntry
-        value={password}
-        onChangeText={setPassword}
-      />
+          <View style={styles.spacer} />
 
-      <Pressable style={styles.button} onPress={handleLogin} disabled={loading}>
-        <Text style={styles.buttonText}>Login</Text>
-      </Pressable>
+          <Text style={styles.label}>PASSWORD</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="••••••••"
+            placeholderTextColor="#333"
+            secureTextEntry
+            value={password}
+            onChangeText={setPassword}
+          />
 
-      <Pressable
-        style={styles.googleButton}
-        onPress={handleGoogleLogin}
-        disabled={!request || loading}
-      >
-        <Text style={styles.googleButtonText}>Continue with Google</Text>
-      </Pressable>
+          <Pressable 
+            style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]} 
+            onPress={handleLogin} 
+            disabled={loading}
+          >
+            <Text style={styles.buttonText}>Sign In</Text>
+          </Pressable>
 
-      <Pressable onPress={() => router.push("/register")} disabled={loading}>
-        <Text style={styles.link}>No account? Register</Text>
-      </Pressable>
-    </View>
+          <View style={styles.dividerContainer}>
+            <View style={styles.divider} />
+            <Text style={styles.dividerText}>OR</Text>
+            <View style={styles.divider} />
+          </View>
+
+          <Pressable
+            style={({ pressed }) => [styles.googleButton, pressed && styles.googlePressed]}
+            onPress={handleGoogleLogin}
+            disabled={!request || loading}
+          >
+            <Text style={styles.googleButtonText}>Continue with Google</Text>
+          </Pressable>
+
+          <Pressable 
+            onPress={() => router.push("/register")} 
+            disabled={loading}
+            style={styles.linkContainer}
+          >
+            <Text style={styles.link}>No account? <Text style={styles.linkBold}>Register</Text></Text>
+          </Pressable>
+        </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#020617",
+    backgroundColor: "#000",
+  },
+  inner: {
+    flex: 1,
     justifyContent: "center",
-    padding: 24,
+    padding: 32,
+  },
+  header: {
+    marginBottom: 48,
   },
   title: {
     color: "#fff",
     fontSize: 32,
-    fontWeight: "700",
-    marginBottom: 8,
-    textAlign: "center",
+    fontWeight: "800",
+    letterSpacing: -1.5,
   },
   subtitle: {
-    color: "#94a3b8",
-    fontSize: 16,
-    marginBottom: 24,
-    textAlign: "center",
+    color: "#444",
+    fontSize: 15,
+    marginTop: 4,
+  },
+  form: {
+    width: "100%",
+  },
+  label: {
+    color: "#fff",
+    fontSize: 9,
+    fontWeight: "900",
+    letterSpacing: 2,
+    marginBottom: 4,
   },
   input: {
-    backgroundColor: "#111827",
-    borderWidth: 1,
-    borderColor: "#334155",
+    borderBottomWidth: 1,
+    borderColor: "#1a1a1a",
     color: "#fff",
-    padding: 14,
-    borderRadius: 12,
-    marginBottom: 12,
+    fontSize: 16,
+    paddingVertical: 12,
+  },
+  spacer: {
+    height: 32,
   },
   button: {
-    backgroundColor: "#22c55e",
-    padding: 16,
-    borderRadius: 12,
+    backgroundColor: "#fff",
+    paddingVertical: 18,
+    borderRadius: 2,
     alignItems: "center",
-    marginTop: 8,
+    marginTop: 40,
+  },
+  buttonPressed: {
+    backgroundColor: "#ccc",
   },
   buttonText: {
-    color: "#03120a",
-    fontWeight: "700",
-    fontSize: 16,
+    color: "#000",
+    fontWeight: "900",
+    fontSize: 13,
+    textTransform: "uppercase",
+    letterSpacing: 2,
+  },
+  dividerContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginVertical: 24,
+  },
+  divider: {
+    flex: 1,
+    height: 1,
+    backgroundColor: "#1a1a1a",
+  },
+  dividerText: {
+    color: "#333",
+    paddingHorizontal: 16,
+    fontSize: 10,
+    fontWeight: "800",
   },
   googleButton: {
-    backgroundColor: "#ffffff",
-    padding: 16,
-    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#1a1a1a",
+    paddingVertical: 16,
+    borderRadius: 2,
     alignItems: "center",
-    marginTop: 12,
+  },
+  googlePressed: {
+    backgroundColor: "#0a0a0a",
   },
   googleButtonText: {
-    color: "#111827",
+    color: "#fff",
     fontWeight: "700",
-    fontSize: 16,
+    fontSize: 13,
+  },
+  linkContainer: {
+    marginTop: 32,
+    alignItems: "center",
   },
   link: {
-    color: "#22c55e",
-    textAlign: "center",
-    marginTop: 18,
-    fontWeight: "600",
+    color: "#444",
+    fontSize: 13,
+  },
+  linkBold: {
+    color: "#fff",
+    fontWeight: "700",
   },
   loadingOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
+    backgroundColor: "rgba(0,0,0,0.8)",
     justifyContent: "center",
     alignItems: "center",
   },
   loadingBox: {
-    backgroundColor: "#111827",
-    paddingVertical: 24,
-    paddingHorizontal: 30,
-    borderRadius: 16,
     alignItems: "center",
-    borderWidth: 1,
-    borderColor: "#334155",
   },
   loadingText: {
     color: "#fff",
-    marginTop: 12,
-    fontSize: 16,
-    fontWeight: "600",
+    marginTop: 16,
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 1,
+    textTransform: "uppercase",
   },
 });

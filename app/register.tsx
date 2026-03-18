@@ -7,6 +7,8 @@ import {
   Pressable,
   StyleSheet,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../firebaseConfig";
@@ -15,6 +17,7 @@ export default function RegisterScreen() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isFocused, setIsFocused] = useState<string | null>(null);
 
   const handleRegister = async () => {
     try {
@@ -27,85 +30,148 @@ export default function RegisterScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Register</Text>
-      <Text style={styles.subtitle}>Create your account</Text>
+    <KeyboardAvoidingView 
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={styles.container}
+    >
+      <View style={styles.inner}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Create Account</Text>
+          <Text style={styles.subtitle}>Register your credentials to begin</Text>
+        </View>
 
-      <TextInput
-        style={styles.input}
-        placeholder="Email"
-        placeholderTextColor="#94a3b8"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        value={email}
-        onChangeText={setEmail}
-      />
+        <View style={styles.form}>
+          <Text style={styles.label}>EMAIL ADDRESS</Text>
+          <TextInput
+            style={[
+              styles.input,
+              isFocused === 'email' && styles.inputActive
+            ]}
+            placeholder="name@domain.com"
+            placeholderTextColor="#333"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            onFocus={() => setIsFocused('email')}
+            onBlur={() => setIsFocused(null)}
+            value={email}
+            onChangeText={setEmail}
+          />
 
-      <TextInput
-        style={styles.input}
-        placeholder="Password"
-        placeholderTextColor="#94a3b8"
-        secureTextEntry
-        value={password}
-        onChangeText={setPassword}
-      />
+          <View style={styles.spacer} />
 
-      <Pressable style={styles.button} onPress={handleRegister}>
-        <Text style={styles.buttonText}>Register</Text>
-      </Pressable>
+          <Text style={styles.label}>PASSWORD</Text>
+          <TextInput
+            style={[
+              styles.input,
+              isFocused === 'password' && styles.inputActive
+            ]}
+            placeholder="••••••••"
+            placeholderTextColor="#333"
+            secureTextEntry
+            onFocus={() => setIsFocused('password')}
+            onBlur={() => setIsFocused(null)}
+            value={password}
+            onChangeText={setPassword}
+          />
 
-      <Pressable onPress={() => router.push("/login")}>
-        <Text style={styles.link}>Already have an account? Login</Text>
-      </Pressable>
-    </View>
+          <Pressable 
+            style={({ pressed }) => [
+              styles.button, 
+              pressed && styles.buttonPressed
+            ]} 
+            onPress={handleRegister}
+          >
+            <Text style={styles.buttonText}>Register</Text>
+          </Pressable>
+
+          <Pressable 
+            onPress={() => router.push("/login")}
+            style={styles.linkContainer}
+          >
+            <Text style={styles.link}>
+              Already have an account? <Text style={styles.linkBold}>Login</Text>
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#020617",
+    backgroundColor: "#000",
+  },
+  inner: {
+    flex: 1,
     justifyContent: "center",
-    padding: 24,
+    padding: 32,
+  },
+  header: {
+    marginBottom: 48,
   },
   title: {
     color: "#fff",
     fontSize: 32,
-    fontWeight: "700",
-    marginBottom: 8,
-    textAlign: "center",
+    fontWeight: "800",
+    letterSpacing: -1.5,
   },
   subtitle: {
-    color: "#94a3b8",
-    fontSize: 16,
-    marginBottom: 24,
-    textAlign: "center",
+    color: "#444",
+    fontSize: 15,
+    marginTop: 4,
+  },
+  form: {
+    width: "100%",
+  },
+  label: {
+    color: "#fff",
+    fontSize: 9,
+    fontWeight: "900",
+    letterSpacing: 2,
+    marginBottom: 4,
   },
   input: {
-    backgroundColor: "#111827",
-    borderWidth: 1,
-    borderColor: "#334155",
+    borderBottomWidth: 1,
+    borderColor: "#1a1a1a",
     color: "#fff",
-    padding: 14,
-    borderRadius: 12,
-    marginBottom: 12,
+    fontSize: 16,
+    paddingVertical: 12,
+  },
+  inputActive: {
+    borderColor: "#fff",
+  },
+  spacer: {
+    height: 32,
   },
   button: {
-    backgroundColor: "#22c55e",
-    padding: 16,
-    borderRadius: 12,
+    backgroundColor: "#fff",
+    paddingVertical: 18,
+    borderRadius: 2,
     alignItems: "center",
-    marginTop: 8,
+    marginTop: 48,
+  },
+  buttonPressed: {
+    backgroundColor: "#ccc",
   },
   buttonText: {
-    color: "#03120a",
-    fontWeight: "700",
-    fontSize: 16,
+    color: "#000",
+    fontWeight: "900",
+    fontSize: 13,
+    textTransform: "uppercase",
+    letterSpacing: 2,
+  },
+  linkContainer: {
+    marginTop: 32,
+    alignItems: "center",
   },
   link: {
-    color: "#22c55e",
-    textAlign: "center",
-    marginTop: 18,
-    fontWeight: "600",
+    color: "#444",
+    fontSize: 13,
+  },
+  linkBold: {
+    color: "#fff",
+    fontWeight: "700",
   },
 });
